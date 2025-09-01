@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Filtered Attack Logs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap");
+
+      body {
+        font-family: "JetBrains Mono", monospace;
+      }
+
+      .cyber-gradient {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      }
+
+      .cyber-glow {
+        box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+      }
+
+      .attack-row:hover {
+        background: linear-gradient(
+          90deg,
+          rgba(239, 68, 68, 0.1) 0%,
+          rgba(220, 38, 38, 0.05) 100%
+        );
+        transform: translateX(2px);
+        transition: all 0.2s ease;
+      }
+
+      .loading-pulse {
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+
+      .fade-in {
+        animation: fadeIn 0.5s ease-in;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .status-indicator {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 8px;
+      }
+
+      .status-danger {
+        background-color: #ef4444;
+      }
+      .status-warning {
+        background-color: #f59e0b;
+      }
+      .status-info {
+        background-color: #3b82f6;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-900 text-gray-100 min-h-screen">
+    <!-- Header -->
+    <div class="cyber-gradient p-6 shadow-2xl">
+      <div class="max-w-7xl mx-auto">
+        <h1 class="text-4xl font-bold text-white flex items-center">
+          <svg
+            class="w-10 h-10 mr-4 text-red-400"
+            fill="currentColor"
+            viewBox="0 0 20 20"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M18 8a6 6 0 01-7.743 5.743L10 14l-4 4-4-4 4-4 .257-.257A6 6 0 1118 8zm-6-2a1 1 0 11-2 0 1 1 0 012 0z"
+              clip-rule="evenodd"
+            />
+          </svg>
+          Security Attack Logs
+        </h1>
+        <p class="text-blue-100 mt-2 text-lg">
+          Real-time monitoring and analysis dashboard
+        </p>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto p-6">
+      <!-- Filter Form -->
+      <div class="bg-gray-800 rounded-2xl p-8 shadow-2xl cyber-glow mb-8">
+        <h2 class="text-2xl font-semibold mb-6 text-blue-400 flex items-center">
+          <svg
+            class="w-6 h-6 mr-3"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
+            />
+          </svg>
+          Filter Attack Logs
+        </h2>
+
+        <form id="filterForm" class="space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Year -->
+            <div class="space-y-2">
+              <label for="year" class="block text-sm font-medium text-gray-300"
+                >Year</label
+              >
+              <input
+                type="number"
+                id="year"
+                name="year"
+                min="2000"
+                max="2100"
+                required
+                class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+              />
+            </div>
+
+            <!-- Month -->
+            <div class="space-y-2">
+              <label for="month" class="block text-sm font-medium text-gray-300"
+                >Month</label
+              >
+              <input
+                type="number"
+                id="month"
+                name="month"
+                min="1"
+                max="12"
+                required
+                class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+              />
+            </div>
+
+            <!-- Day -->
+            <div class="space-y-2">
+              <label for="day" class="block text-sm font-medium text-gray-300"
+                >Day</label
+              >
+              <input
+                type="number"
+                id="day"
+                name="day"
+                min="1"
+                max="31"
+                required
+                class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+              />
+            </div>
+
+            <!-- Hour -->
+            <div class="space-y-2">
+              <label for="hour" class="block text-sm font-medium text-gray-300"
+                >Hour (0-23)</label
+              >
+              <input
+                type="number"
+                id="hour"
+                name="hour"
+                min="0"
+                max="23"
+                placeholder="Optional"
+                class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+              />
+            </div>
+          </div>
+
+          <div
+            class="flex flex-col sm:flex-row items-start sm:items-center gap-4"
+          >
+            <button
+              type="submit"
+              class="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold py-3 px-8 rounded-lg transform hover:scale-105 transition-all duration-200 shadow-lg flex items-center"
+            >
+              <svg
+                class="w-5 h-5 mr-2"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                />
+              </svg>
+              Fetch Logs
+            </button>
+
+            <div id="loading" class="hidden flex items-center text-yellow-400">
+              <div
+                class="loading-pulse w-4 h-4 bg-yellow-400 rounded-full mr-2"
+              ></div>
+              Scanning for threats...
+            </div>
+
+            <p class="text-gray-400 text-sm">
+              <span class="status-indicator status-info"></span>
+              Leave hour blank to scan the entire day
+            </p>
+          </div>
+        </form>
+      </div>
+
+      <!-- Results Section -->
+      <div id="results">
+        <!-- Info Message -->
+        <div
+          id="infoMessage"
+          class="bg-blue-900/30 border border-blue-500/50 rounded-lg p-4 mb-6 flex items-center"
+        >
+          <span class="status-indicator status-info"></span>
+          <span class="text-blue-300"
+            >Enter date parameters and click 'Fetch Logs' to begin
+            scanning.</span
+          >
+        </div>
+
+        <!-- Error Message -->
+        <div
+          id="errorMessage"
+          class="bg-red-900/30 border border-red-500/50 rounded-lg p-4 mb-6 hidden"
+        >
+          <div class="flex items-center">
+            <svg
+              class="w-5 h-5 text-red-400 mr-2"
+              fill="currentColor"
+              viewBox="0 0 20 20"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                clip-rule="evenodd"
+              />
+            </svg>
+            <span class="text-red-300 font-medium">Error:</span>
+          </div>
+          <p class="text-red-200 mt-1" id="errorText"></p>
+        </div>
+
+        <!-- Stats Cards -->
+        <div id="statsSection" class="hidden mb-8">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div
+              class="bg-gradient-to-br from-red-900/50 to-red-800/30 rounded-xl p-6 border border-red-500/30"
+            >
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-red-300 text-sm font-medium">Total Attacks</p>
+                  <p id="totalAttacks" class="text-3xl font-bold text-red-400">
+                    0
+                  </p>
+                </div>
+                <div class="bg-red-500/20 p-3 rounded-full">
+                  <svg
+                    class="w-8 h-8 text-red-400"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      d="M18 8a6 6 0 01-7.743 5.743L10 14l-4 4-4-4 4-4 .257-.257A6 6 0 1118 8zm-6-2a1 1 0 11-2 0 1 1 0 012 0z"
+                      clip-rule="evenodd"
+                    />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="bg-gradient-to-br from-blue-900/50 to-blue-800/30 rounded-xl p-6 border border-blue-500/30"
+            >
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-blue-300 text-sm font-medium">Time Range</p>
+                  <p id="timeRange" class="text-lg font-semibold text-blue-400">
+                    --
+                  </p>
+                </div>
+                <div class="bg-blue-500/20 p-3 rounded-full">
+                  <svg
+                    class="w-8 h-8 text-blue-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="bg-gradient-to-br from-purple-900/50 to-purple-800/30 rounded-xl p-6 border border-purple-500/30"
+            >
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-purple-300 text-sm font-medium">Status</p>
+                  <p class="text-lg font-semibold text-purple-400">
+                    Active Scan
+                  </p>
+                </div>
+                <div class="bg-purple-500/20 p-3 rounded-full">
+                  <svg
+                    class="w-8 h-8 text-purple-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div
+            id="filterInfo"
+            class="mt-4 p-4 bg-gray-800/50 rounded-lg border border-gray-600/50"
+          >
+            <p class="text-gray-300 text-sm"></p>
+          </div>
+        </div>
+
+        <!-- Logs Table -->
+        <div id="logsTable" class="hidden fade-in">
+          <div
+            class="bg-gray-800 rounded-2xl shadow-2xl overflow-hidden border border-gray-700"
+          >
+            <div class="bg-gradient-to-r from-gray-700 to-gray-600 px-6 py-4">
+              <h3 class="text-xl font-semibold text-white flex items-center">
+                <svg
+                  class="w-6 h-6 mr-3 text-red-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+                Attack Log Details
+              </h3>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-gray-700">
+                  <tr>
+                    <th
+                      class="px-6 py-4 text-left text-xs font-medium text-gray-300 uppercase tracking-wider"
+                    >
+                      <div class="flex items-center">
+                        <svg
+                          class="w-4 h-4 mr-2"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                          />
+                        </svg>
+                        Timestamp
+                      </div>
+                    </th>
+                    <th
+                      class="px-6 py-4 text-left text-xs font-medium text-gray-300 uppercase tracking-wider"
+                    >
+                      <div class="flex items-center">
+                        <svg
+                          class="w-4 h-4 mr-2"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                          />
+                        </svg>
+                        Host IP
+                      </div>
+                    </th>
+                    <th
+                      class="px-6 py-4 text-left text-xs font-medium text-gray-300 uppercase tracking-wider"
+                    >
+                      <div class="flex items-center">
+                        <svg
+                          class="w-4 h-4 mr-2"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9v-9m0-9v9"
+                          />
+                        </svg>
+                        Destination IP
+                      </div>
+                    </th>
+                    <th
+                      class="px-6 py-4 text-left text-xs font-medium text-gray-300 uppercase tracking-wider"
+                    >
+                      <div class="flex items-center">
+                        <svg
+                          class="w-4 h-4 mr-2"
+                          fill="currentColor"
+                          viewBox="0 0 20 20"
+                        >
+                          <path
+                            fill-rule="evenodd"
+                            d="M18 8a6 6 0 01-7.743 5.743L10 14l-4 4-4-4 4-4 .257-.257A6 6 0 1118 8zm-6-2a1 1 0 11-2 0 1 1 0 012 0z"
+                            clip-rule="evenodd"
+                          />
+                        </svg>
+                        Attack Type
+                      </div>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody
+                  id="logsTableBody"
+                  class="bg-gray-800 divide-y divide-gray-700"
+                >
+                  <!-- Log rows will go here -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      $(document).ready(function () {
+        // Set default values to today's date
+        const now = new Date();
+        $("#year").val(now.getFullYear());
+        $("#month").val(now.getMonth() + 1); // getMonth() is 0-indexed
+        $("#day").val(now.getDate());
+
+        $("#filterForm").on("submit", function (event) {
+          event.preventDefault(); // Prevent default form submission
+
+          $("#errorMessage").hide();
+          $("#infoMessage").hide();
+          $("#logsTable").hide();
+          $("#statsSection").hide();
+          $("#loading").show();
+
+          // Get form data (as strings, not converting to integers here)
+          const year = $("#year").val().trim();
+          const month = $("#month").val().trim();
+          const day = $("#day").val().trim();
+          const hour = $("#hour").val().trim();
+
+          // Basic validation
+          if (!year || !month || !day) {
+            displayError("Year, month, and day are required.");
+            return;
+          }
+
+          // Prepare query parameters
+          const params = {
+            year: year,
+            month: month,
+            day: day,
+          };
+          if (hour !== "") {
+            params.hour = hour;
+          }
+
+          // Make AJAX request
+          $.ajax({
+            url: "/get_attack_logs_filtered/",
+            method: "GET",
+            data: params,
+            dataType: "json",
+            success: function (data) {
+              $("#loading").hide();
+              if (data.error) {
+                displayError(data.error);
+              } else {
+                displayLogs(data);
+              }
+            },
+            error: function (xhr, status, error) {
+              $("#loading").hide();
+              console.error("AJAX Error:", status, error);
+              console.error("Response Text:", xhr.responseText);
+              let errorMsg = "An error occurred while fetching logs.";
+              if (xhr.responseJSON && xhr.responseJSON.error) {
+                errorMsg = xhr.responseJSON.error;
+              } else if (xhr.responseText) {
+                try {
+                  const parsedResponse = JSON.parse(xhr.responseText);
+                  if (parsedResponse && parsedResponse.error) {
+                    errorMsg = parsedResponse.error;
+                  }
+                } catch (e) {
+                  // Ignore parsing error
+                }
+              }
+              displayError(errorMsg + " (Status: " + xhr.status + ")");
+            },
+          });
+        });
+
+        function displayError(message) {
+          $("#errorText").text(message);
+          $("#errorMessage").show();
+          $("#infoMessage").hide();
+          $("#logsTable").hide();
+          $("#statsSection").hide();
+        }
+
+        function displayLogs(data) {
+          const tbody = $("#logsTableBody");
+          tbody.empty(); // Clear previous results
+
+          if (data.logs && data.logs.length > 0) {
+            data.logs.forEach((log, index) => {
+              const row = `
+                <tr class="attack-row hover:bg-gray-700/50 transition-all duration-200">
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300 font-mono">
+                    <div class="flex items-center">
+                      <span class="status-indicator status-danger"></span>
+                      ${log.timestamp}
+                    </div>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm font-mono">
+                    <span class="bg-blue-900/30 text-blue-300 px-3 py-1 rounded-full border border-blue-500/30">
+                      ${log.host_ip}
+                    </span>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm font-mono">
+                    <span class="bg-purple-900/30 text-purple-300 px-3 py-1 rounded-full border border-purple-500/30">
+                      ${log.destination_ip}
+                    </span>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm">
+                    <span class="bg-red-900/30 text-red-300 px-3 py-1 rounded-full border border-red-500/30 font-semibold">
+                      ${log.attack}
+                    </span>
+                  </td>
+                </tr>
+              `;
+              tbody.append(row);
+            });
+
+            $("#totalAttacks").text(data.total_attacks);
+
+            const filterText =
+              `Filtered by: Year=${data.filter.year}, Month=${data.filter.month}, Day=${data.filter.day}` +
+              (data.filter.hour !== null
+                ? `, Hour=${data.filter.hour}`
+                : " (Entire Day)");
+            $("#filterInfo p").text(filterText);
+
+            const timeRangeText =
+              data.filter.hour !== null
+                ? `${data.filter.year}-${String(data.filter.month).padStart(
+                    2,
+                    "0"
+                  )}-${String(data.filter.day).padStart(2, "0")} ${String(
+                    data.filter.hour
+                  ).padStart(2, "0")}:00`
+                : `${data.filter.year}-${String(data.filter.month).padStart(
+                    2,
+                    "0"
+                  )}-${String(data.filter.day).padStart(2, "0")}`;
+            $("#timeRange").text(timeRangeText);
+
+            $("#statsSection").show();
+            $("#logsTable").show();
+            $("#errorMessage").hide();
+            $("#infoMessage").hide();
+          } else {
+            $("#infoMessage")
+              .html(
+                `
+              <span class="status-indicator status-warning"></span>
+              <span class="text-yellow-300">No attack logs found for the selected criteria. The system appears secure for this time period.</span>
+            `
+              )
+              .show();
+            $("#logsTable").hide();
+            $("#statsSection").hide();
+          }
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Network Anomaly Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            animation: {
+              "pulse-fast": "pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+              "bounce-slow": "bounce 2s infinite",
+              "ping-slow": "ping 2s cubic-bezier(0, 0, 0.2, 1) infinite",
+            },
+            colors: {
+              "cyber-blue": "#00ffff",
+              "cyber-green": "#00ff41",
+              "cyber-red": "#ff073a",
+              "cyber-purple": "#bf00ff",
+            },
+            backgroundImage: {
+              "gradient-light":
+                "linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #cbd5e1 100%)",
+            },
+          },
+        },
+      };
+    </script>
+  </head>
+  <body class="bg-gradient-light text-gray-800 min-h-screen">
+    <!-- Background Pattern -->
+    <div class="fixed inset-0 opacity-5 pointer-events-none">
+      <div
+        class="absolute inset-0"
+        style="
+          background-image: radial-gradient(
+            circle at 1px 1px,
+            rgba(0, 0, 0, 0.1) 1px,
+            transparent 0
+          );
+          background-size: 20px 20px;
+        "
+      ></div>
+    </div>
+
+    <div class="relative z-10 p-4 md:p-6">
+      <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-8">
+          <div class="inline-flex items-center space-x-3 mb-4">
+            <div
+              class="w-3 h-3 bg-green-500 rounded-full animate-ping-slow"
+            ></div>
+            <h1
+              class="text-3xl md:text-5xl font-bold bg-gradient-to-r from-blue-600 via-gray-800 to-green-600 bg-clip-text text-transparent"
+            >
+              NADS Dashboard
+            </h1>
+            <div
+              class="w-3 h-3 bg-blue-500 rounded-full animate-ping-slow"
+            ></div>
+          </div>
+          <p class="text-gray-600 text-lg">
+            Real-time Network Anomaly Detection and Monitoring System
+          </p>
+          <!-- Action Buttons Section -->
+          <div
+            class="mt-8 flex flex-col sm:flex-row gap-4 justify-center items-center"
+          >
+            <button
+              id="openBlockIpModalButton"
+              class="group px-6 py-3 bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white rounded-lg transition-all duration-300 flex items-center justify-center shadow-lg hover:shadow-xl transform hover:scale-105 min-w-[180px]"
+            >
+              <span class="mr-3 text-lg group-hover:animate-pulse">🚫</span>
+              <span class="font-semibold">Block IP Address</span>
+            </button>
+
+            <a href="filtered_logs" target="_blank" class="group">
+              <button
+                id="attack-history"
+                class="px-6 py-3 bg-gradient-to-r from-blue-700 to-blue-600 hover:from-blue-600 hover:to-blue-500 text-white rounded-lg transition-all duration-300 flex items-center justify-center shadow-lg hover:shadow-xl transform hover:scale-105 min-w-[180px]"
+              >
+                <span class="mr-3 text-lg group-hover:animate-bounce">📜</span>
+                <span class="font-semibold">Attack History</span>
+              </button>
+            </a>
+          </div>
+        </div>
+
+        <!-- Status Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+          <!-- System Status -->
+          <div
+            class="bg-white/80 backdrop-blur-lg border border-gray-300 rounded-xl p-4 hover:bg-white/90 transition-all duration-300 shadow-lg"
+          >
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-gray-600 text-sm">System Status</p>
+                <p class="text-green-600 font-bold text-lg">ONLINE</p>
+              </div>
+              <div
+                class="w-8 h-8 bg-green-500 rounded-full animate-pulse-fast opacity-80"
+              ></div>
+            </div>
+          </div>
+
+          <!-- Threat Level -->
+          <div
+            class="bg-white/80 backdrop-blur-lg border border-gray-300 rounded-xl p-4 hover:bg-white/90 transition-all duration-300 shadow-lg"
+          >
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-gray-600 text-sm">Threat Level</p>
+                <p id="threatLevel" class="text-yellow-600 font-bold text-lg">
+                  MODERATE
+                </p>
+              </div>
+              <div
+                id="threatIndicator"
+                class="w-8 h-8 bg-yellow-500 rounded-full animate-pulse-fast opacity-80"
+              ></div>
+            </div>
+          </div>
+
+          <!-- Daily Attacks -->
+          <div
+            class="bg-white/80 backdrop-blur-lg border border-gray-300 rounded-xl p-4 hover:bg-white/90 transition-all duration-300 shadow-lg"
+          >
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-gray-600 text-sm">Daily Attacks</p>
+                <p id="totalAttacks" class="text-red-600 font-bold text-2xl">
+                  0
+                </p>
+              </div>
+              <div class="text-red-600 text-2xl animate-bounce-slow">⚠</div>
+            </div>
+          </div>
+
+          <!-- Last Updated -->
+          <div
+            class="bg-white/80 backdrop-blur-lg border border-gray-300 rounded-xl p-4 hover:bg-white/90 transition-all duration-300 shadow-lg"
+          >
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-gray-600 text-sm">Last Update</p>
+                <p id="lastUpdate" class="text-blue-600 font-bold text-lg">
+                  --
+                </p>
+              </div>
+              <div class="text-blue-600 text-xl animate-spin">⟳</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Attack Visualization -->
+        <div
+          class="bg-white/60 backdrop-blur-lg border border-gray-300 rounded-xl p-6 mb-8 shadow-xl"
+        >
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-2xl font-semibold text-gray-800">
+              Live Attack Pattern (Last 5 Minutes)
+            </h2>
+            <div class="flex items-center space-x-4">
+              <div class="flex items-center space-x-2">
+                <div
+                  class="w-2 h-2 bg-green-500 rounded-full animate-ping"
+                ></div>
+                <span class="text-green-600 text-sm font-medium">LIVE</span>
+              </div>
+              <div
+                class="text-xs text-gray-600 bg-white/70 px-2 py-1 rounded border"
+              >
+                1s intervals | 5min window
+              </div>
+            </div>
+          </div>
+          <div class="bg-white/70 rounded-lg p-4 border" style="height: 400px">
+            <canvas id="attackChart" width="800" height="350"></canvas>
+          </div>
+        </div>
+
+        <!-- Attack Types Statistics -->
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+          <div
+            id="ddosCard"
+            class="bg-gradient-to-br from-red-100 to-red-200 border border-red-300 rounded-xl p-4 text-center hover:scale-105 transition-transform duration-300 shadow-lg"
+          >
+            <div class="text-red-600 text-2xl mb-2">🔥</div>
+            <p class="text-red-700 font-semibold">DDoS</p>
+            <p id="ddosCount" class="text-2xl font-bold text-red-600">0</p>
+          </div>
+
+          <div
+            id="portScanCard"
+            class="bg-gradient-to-br from-orange-100 to-orange-200 border border-orange-300 rounded-xl p-4 text-center hover:scale-105 transition-transform duration-300 shadow-lg"
+          >
+            <div class="text-orange-600 text-2xl mb-2">🔍</div>
+            <p class="text-orange-700 font-semibold">Port Scan</p>
+            <p id="portScanCount" class="text-2xl font-bold text-orange-600">
+              0
+            </p>
+          </div>
+
+          <div
+            id="sqlCard"
+            class="bg-gradient-to-br from-blue-100 to-blue-200 border border-blue-300 rounded-xl p-4 text-center hover:scale-105 transition-transform duration-300 shadow-lg"
+          >
+            <div class="text-blue-600 text-2xl mb-2">💉</div>
+            <p class="text-blue-700 font-semibold">SQL Injection</p>
+            <p id="sqlCount" class="text-2xl font-bold text-blue-600">0</p>
+          </div>
+
+          <div
+            id="bruteForceCard"
+            class="bg-gradient-to-br from-purple-100 to-purple-200 border border-purple-300 rounded-xl p-4 text-center hover:scale-105 transition-transform duration-300 shadow-lg"
+          >
+            <div class="text-purple-600 text-2xl mb-2">🔨</div>
+            <p class="text-purple-700 font-semibold">Brute Force</p>
+            <p id="bruteForceCount" class="text-2xl font-bold text-purple-600">
+              0
+            </p>
+          </div>
+
+          <div
+            id="normalCard"
+            class="bg-gradient-to-br from-green-100 to-green-200 border border-green-300 rounded-xl p-4 text-center hover:scale-105 transition-transform duration-300 shadow-lg"
+          >
+            <div class="text-green-600 text-2xl mb-2">✅</div>
+            <p class="text-green-700 font-semibold">Normal</p>
+            <p id="normalCount" class="text-2xl font-bold text-green-600">0</p>
+          </div>
+        </div>
+
+        <!-- Attack Logs -->
+        <div
+          class="bg-white/60 backdrop-blur-lg border border-gray-300 rounded-xl p-6 shadow-xl"
+        >
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-semibold text-gray-800">
+              Security Incident Log
+            </h2>
+            <div class="flex items-center space-x-4">
+              <div class="flex items-center space-x-2">
+                <div class="w-2 h-2 bg-red-500 rounded-full animate-ping"></div>
+                <span class="text-red-600 text-sm font-medium">MONITORING</span>
+              </div>
+              <span class="text-gray-600 text-sm"
+                >Grouped attacks (10+ occurrences) - Last 24 hours</span
+              >
+            </div>
+          </div>
+
+          <div class="bg-white/70 rounded-lg max-h-96 overflow-hidden border">
+            <div
+              class="overflow-y-auto max-h-96 scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200"
+            >
+              <ul class="space-y-2 p-4" id="attackLogList">
+                <li class="text-gray-600 text-center py-8">
+                  <div class="inline-flex items-center space-x-2">
+                    <div
+                      class="animate-spin w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full"
+                    ></div>
+                    <span>Initializing security monitoring...</span>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Blocked IPs Section -->
+        <div
+          id="blockedIpsSection"
+          class="bg-white/60 backdrop-blur-lg border border-gray-300 rounded-xl p-6 shadow-xl mt-8"
+        >
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-semibold text-gray-800">
+              Blocked IP Addresses
+            </h2>
+            <div class="flex items-center space-x-4">
+              <span class="text-gray-600 text-sm"
+                >Managed via Windows Firewall</span
+              >
+              <button
+                id="refreshBlockedIps"
+                class="text-blue-600 hover:text-green-600 text-sm flex items-center"
+              >
+                <span class="mr-1">⟳</span> Refresh
+              </button>
+            </div>
+          </div>
+          <div class="bg-white/70 rounded-lg max-h-96 overflow-hidden border">
+            <div
+              class="overflow-y-auto max-h-96 scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200"
+            >
+              <ul class="space-y-2 p-4" id="blockedIpList">
+                <li class="text-gray-600 text-center py-4">
+                  <span>Loading blocked IPs...</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center mt-8 text-gray-500">
+          <p>
+            © 2025 Cyber Defense Center | Real-time Network Security Monitoring
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Block IP Modal -->
+    <div
+      id="blockIpModal"
+      class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 hidden"
+    >
+      <div
+        class="bg-white border border-gray-300 rounded-xl p-6 max-w-md w-full mx-4 shadow-2xl"
+      >
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-xl font-bold text-gray-800 flex items-center">
+            <span class="text-red-600 mr-2">🚫</span>
+            Block IP Address
+          </h3>
+          <button
+            id="closeModal"
+            class="text-gray-600 hover:text-gray-800 transition-colors"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              IP Address to Block:
+            </label>
+            <input
+              id="ipToBlock"
+              type="text"
+              class="w-full bg-gray-50 border border-gray-300 rounded-lg px-3 py-2 text-gray-800 font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="192.168.1.1"
+            />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              Block Duration:
+            </label>
+            <select
+              id="blockDuration"
+              class="w-full bg-gray-50 border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+              <option value="1">1 Hour</option>
+              <option value="24">24 Hours</option>
+              <option value="168">1 Week</option>
+              <option value="720">1 Month</option>
+              <option value="permanent">Permanent</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              Reason:
+            </label>
+            <textarea
+              id="blockReason"
+              class="w-full bg-gray-50 border border-gray-300 rounded-lg px-3 py-2 text-gray-800 h-20 resize-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="Suspicious activity detected..."
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="flex justify-end space-x-3 mt-6">
+          <button
+            id="cancelBlock"
+            class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            id="confirmBlock"
+            class="px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors flex items-center"
+          >
+            <span class="mr-2">🚫</span>
+            Block IP
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Success Toast -->
+    <div
+      id="successToast"
+      class="fixed top-4 right-4 bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg transform translate-x-full transition-transform duration-300 z-50"
+    >
+      <div class="flex items-center">
+        <span class="mr-2">✅</span>
+        <span id="successMessage">IP blocked successfully!</span>
+      </div>
+    </div>
+
+    <script>
+      const ctx = document.getElementById("attackChart").getContext("2d");
+
+      // Initialize chart with proper configuration for live streaming
+      let attackChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: [],
+          datasets: [
+            {
+              label: "DDOS",
+              borderColor: "#ef4444",
+              backgroundColor: "rgba(239, 68, 68, 0.1)",
+              data: [],
+              fill: false,
+              tension: 0.4,
+              pointRadius: 2,
+              pointHoverRadius: 4,
+              borderWidth: 2,
+            },
+            {
+              label: "PortScan",
+              borderColor: "#f59e0b",
+              backgroundColor: "rgba(245, 158, 11, 0.1)",
+              data: [],
+              fill: false,
+              tension: 0.4,
+              pointRadius: 2,
+              pointHoverRadius: 4,
+              borderWidth: 2,
+            },
+            {
+              label: "SqlInjection",
+              borderColor: "#3b82f6",
+              backgroundColor: "rgba(59, 130, 246, 0.1)",
+              data: [],
+              fill: false,
+              tension: 0.4,
+              pointRadius: 2,
+              pointHoverRadius: 4,
+              borderWidth: 2,
+            },
+            {
+              label: "BruteForce",
+              borderColor: "#8b5cf6",
+              backgroundColor: "rgba(139, 92, 246, 0.1)",
+              data: [],
+              fill: false,
+              tension: 0.4,
+              pointRadius: 2,
+              pointHoverRadius: 4,
+              borderWidth: 2,
+            },
+            {
+              label: "Normal",
+              borderColor: "#10b981",
+              backgroundColor: "rgba(16, 185, 129, 0.1)",
+              data: [],
+              fill: false,
+              tension: 0.4,
+              pointRadius: 2,
+              pointHoverRadius: 4,
+              borderWidth: 2,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: {
+            duration: 750,
+            easing: "easeInOutQuart",
+          },
+          interaction: {
+            intersect: false,
+            mode: "index",
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                color: "#374151",
+                font: {
+                  size: 11,
+                },
+                stepSize: 1,
+              },
+              grid: {
+                color: "rgba(55, 65, 81, 0.3)",
+              },
+              title: {
+                display: true,
+                text: "Attack Count (per 20s)",
+                color: "#374151",
+              },
+            },
+            x: {
+              ticks: {
+                color: "#374151",
+                font: {
+                  size: 10,
+                },
+                maxTicksLimit: 15,
+                callback: function (value, index) {
+                  // Show every 3rd label to avoid crowding
+                  return index % 3 === 0 ? this.getLabelForValue(value) : "";
+                },
+              },
+              grid: {
+                color: "rgba(55, 65, 81, 0.2)",
+              },
+              title: {
+                display: true,
+                text: "Time (20s intervals)",
+                color: "#374151",
+              },
+            },
+          },
+          plugins: {
+            legend: {
+              labels: {
+                color: "#374151",
+                usePointStyle: true,
+                padding: 15,
+                font: {
+                  size: 12,
+                },
+              },
+            },
+            tooltip: {
+              backgroundColor: "rgba(255, 255, 255, 0.95)",
+              titleColor: "#374151",
+              bodyColor: "#374151",
+              borderColor: "rgba(156, 163, 175, 0.5)",
+              borderWidth: 1,
+            },
+          },
+        },
+      });
+
+      let packetFlowRate = 0;
+      let fiveMinuteCounts = {
+        DDOS: 0,
+        PortScan: 0,
+        SqlInjection: 0,
+        BruteForce: 0,
+        Normal: 0,
+      };
+      let dailyAttackCounts = {
+        DDOS: 0,
+        PortScan: 0,
+        SqlInjection: 0,
+        BruteForce: 0,
+        Normal: 0,
+      };
+
+      // Store blocked IPs in memory
+      let blockedIPs = new Set();
+
+      // IP Blocking Functions
+      function showBlockIpModal(ip) {
+        document.getElementById("ipToBlock").value = ip;
+        document.getElementById(
+          "blockReason"
+        ).value = `Suspicious activity detected from ${ip}`;
+        document.getElementById("blockIpModal").classList.remove("hidden");
+      }
+
+      function hideBlockIpModal() {
+        document.getElementById("blockIpModal").classList.add("hidden");
+        document.getElementById("ipToBlock").value = "";
+        document.getElementById("blockReason").value = "";
+        document.getElementById("blockDuration").value = "1";
+      }
+
+      function showSuccessToast(message) {
+        const toast = document.getElementById("successToast");
+        document.getElementById("successMessage").textContent = message;
+        toast.classList.remove("translate-x-full");
+
+        setTimeout(() => {
+          toast.classList.add("translate-x-full");
+        }, 3000);
+      }
+
+      async function blockIP(ip, duration, reason) {
+        try {
+          const response = await fetch("/api/block-ip/", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              ip: ip,
+              duration: duration,
+              reason: reason,
+              timestamp: new Date().toISOString(),
+            }),
+          });
+
+          if (response.ok) {
+            blockedIPs.add(ip);
+            const durationText =
+              duration === "permanent"
+                ? "permanently"
+                : `for ${duration} hour(s)`;
+            showSuccessToast(`IP ${ip} blocked ${durationText}`);
+
+            // Refresh logs to show updated status
+            fetchLogs();
+          } else {
+            throw new Error("Failed to block IP");
+          }
+        } catch (error) {
+          console.error("Error blocking IP:", error);
+          showSuccessToast("Error: Failed to block IP");
+        }
+      }
+
+      // --- Add these new functions for Blocked IPs ---
+
+      async function fetchBlockedIps() {
+        try {
+          const response = await fetch("/api/blocked-ips/");
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          const data = await response.json();
+          const list = document.getElementById("blockedIpList");
+
+          if (data.blocked_ips && data.blocked_ips.length > 0) {
+            list.innerHTML = ""; // Clear previous content
+            data.blocked_ips.forEach((blocked) => {
+              const listItem = document.createElement("li");
+              listItem.className =
+                "py-2 px-4 bg-white/70 rounded-lg mb-2 flex items-center justify-between border";
+              // Truncate long reasons
+              const displayReason =
+                blocked.reason && blocked.reason.length > 50
+                  ? blocked.reason.substring(0, 47) + "..."
+                  : blocked.reason || "No reason provided";
+              listItem.innerHTML = `
+                <div class="flex-1 min-w-0"> <!-- min-w-0 allows truncation -->
+                  <p class="font-mono text-red-600 break-words">${
+                    blocked.ip_address
+                  }</p>
+                  <p class="text-xs text-gray-600 truncate" title="${
+                    blocked.reason || ""
+                  }">Reason: ${displayReason}</p>
+                  <p class="text-xs text-gray-600">Blocked: ${
+                    blocked.blocked_at
+                  }</p>
+                </div>
+                <button
+                  class="ml-4 px-3 py-1 bg-gray-400 hover:bg-gray-500 text-white rounded-lg text-sm flex-shrink-0 unblock-btn"
+                  data-ip="${blocked.ip_address}"
+                >
+                  Unblock
+                </button>
+              `;
+              list.appendChild(listItem);
+            });
+
+            // Add event listeners to the new Unblock buttons
+            document.querySelectorAll(".unblock-btn").forEach((button) => {
+              button.addEventListener("click", async function () {
+                const ipToUnblock = this.getAttribute("data-ip");
+                if (
+                  confirm(
+                    `Are you sure you want to unblock IP address ${ipToUnblock}?`
+                  )
+                ) {
+                  try {
+                    const response = await fetch("/api/unblock-ip/", {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                      },
+                      body: JSON.stringify({ ip: ipToUnblock }),
+                    });
+
+                    const result = await response.json();
+
+                    if (response.ok) {
+                      showSuccessToast(
+                        result.message || `IP ${ipToUnblock} unblocked.`
+                      );
+                      // Refresh the list
+                      fetchBlockedIps();
+                      // Optionally, refresh logs if they show block status
+                      // fetchLogs();
+                    } else {
+                      console.error("Unblock failed:", result.error);
+                      showSuccessToast(
+                        `Error: ${result.error || "Failed to unblock IP."}`
+                      );
+                    }
+                  } catch (error) {
+                    console.error("Error unblocking IP:", error);
+                    showSuccessToast(
+                      "Error: Failed to unblock IP due to network issue."
+                    );
+                  }
+                }
+              });
+            });
+          } else {
+            list.innerHTML = `<li class="text-center py-4 text-gray-600">No IP addresses are currently blocked.</li>`;
+          }
+        } catch (error) {
+          console.error("Error fetching blocked IPs:", error);
+          document.getElementById("blockedIpList").innerHTML = `
+            <li class="text-center py-4 text-red-600">Error loading blocked IPs. Please try again later.</li>
+          `;
+        }
+      }
+
+      // --- Add these new Event Listeners ---
+
+      // Fetch blocked IPs when the page loads (after other initial fetches)
+      // Place this after the other initial fetch calls
+      // Initial data fetch
+      fetchGraphData();
+      fetchDailyStats();
+      fetchLogs();
+      // --- Add this line ---
+      fetchBlockedIps(); // <-- Fetch blocked IPs on load
+      // --- End addition ---
+
+      // Refresh button for blocked IPs
+      document
+        .getElementById("refreshBlockedIps")
+        .addEventListener("click", fetchBlockedIps);
+
+      // --- End of new additions ---
+
+      // Modal event listeners
+      document
+        .getElementById("closeModal")
+        .addEventListener("click", hideBlockIpModal);
+      document
+        .getElementById("cancelBlock")
+        .addEventListener("click", hideBlockIpModal);
+
+      document.getElementById("confirmBlock").addEventListener("click", () => {
+        const ip = document.getElementById("ipToBlock").value;
+        const duration = document.getElementById("blockDuration").value;
+        const reason = document.getElementById("blockReason").value;
+
+        if (ip && reason) {
+          blockIP(ip, duration, reason);
+          hideBlockIpModal();
+        }
+      });
+
+      // --- Add this new event listener ---
+      document
+        .getElementById("openBlockIpModalButton")
+        .addEventListener("click", function () {
+          // Clear the IP field when opening via the general button
+          document.getElementById("ipToBlock").value = "";
+          // You might want to provide a default reason or leave it blank
+          document.getElementById("blockReason").value =
+            "Manual block initiated by user.";
+          document.getElementById("blockIpModal").classList.remove("hidden");
+        });
+      // --- End of new event listener ---
+
+      // Modal event listeners (existing code)
+      document
+        .getElementById("closeModal")
+        .addEventListener("click", hideBlockIpModal);
+      document
+        .getElementById("cancelBlock")
+        .addEventListener("click", hideBlockIpModal);
+      // ... rest of the existing code ...
+
+      // Close modal when clicking outside
+      document.getElementById("blockIpModal").addEventListener("click", (e) => {
+        if (e.target.id === "blockIpModal") {
+          hideBlockIpModal();
+        }
+      });
+
+      function updateThreatLevel(totalAttacks) {
+        const threatLevel = document.getElementById("threatLevel");
+        const threatIndicator = document.getElementById("threatIndicator");
+
+        if (totalAttacks === 0) {
+          threatLevel.textContent = "LOW";
+          threatLevel.className = "text-green-600 font-bold text-lg";
+          threatIndicator.className =
+            "w-8 h-8 bg-green-500 rounded-full animate-pulse-fast opacity-80";
+        } else if (totalAttacks < 50) {
+          threatLevel.textContent = "MODERATE";
+          threatLevel.className = "text-yellow-600 font-bold text-lg";
+          threatIndicator.className =
+            "w-8 h-8 bg-yellow-500 rounded-full animate-pulse-fast opacity-80";
+        } else {
+          threatLevel.textContent = "HIGH";
+          threatLevel.className = "text-red-600 font-bold text-lg";
+          threatIndicator.className =
+            "w-8 h-8 bg-red-500 rounded-full animate-pulse-fast opacity-80";
+        }
+      }
+
+      function updateAttackCounts(data) {
+        // Update 5-minute counts for chart stats
+        document.getElementById("ddosCount").textContent =
+          fiveMinuteCounts.DDOS;
+        document.getElementById("portScanCount").textContent =
+          fiveMinuteCounts.PortScan;
+        document.getElementById("sqlCount").textContent =
+          fiveMinuteCounts.SqlInjection;
+        document.getElementById("bruteForceCount").textContent =
+          fiveMinuteCounts.BruteForce;
+        document.getElementById("normalCount").textContent =
+          fiveMinuteCounts.Normal;
+      }
+
+      function calculatePacketFlow(recentAttackData) {
+        // Calculate realistic packet flow based on attack types and network patterns
+        let basePacketRate = 1200; // Base network traffic packets/sec
+        let attackMultiplier = 0;
+
+        // Different attack types generate different packet volumes
+        const packetMultipliers = {
+          DDOS: 1500, // DDoS generates massive packet floods
+          PortScan: 50, // Port scans are relatively lightweight
+          SqlInjection: 25, // SQL injections are targeted, fewer packets
+          BruteForce: 75, // Brute force attacks are moderate volume
+          Normal: 1, // Normal traffic baseline
+        };
+
+        // Calculate attack-based packet increase from recent data
+        if (
+          recentAttackData &&
+          recentAttackData.labels &&
+          recentAttackData.labels.length > 0
+        ) {
+          const latestIndex = recentAttackData.labels.length - 1;
+          Object.keys(packetMultipliers).forEach((attackType) => {
+            if (
+              recentAttackData[attackType] &&
+              recentAttackData[attackType][latestIndex]
+            ) {
+              attackMultiplier +=
+                recentAttackData[attackType][latestIndex] *
+                packetMultipliers[attackType];
+            }
+          });
+        }
+
+        // Add some realistic network variation (±10%)
+        const variation = (Math.random() - 0.5) * 0.2;
+        const totalPackets = Math.floor(
+          basePacketRate + attackMultiplier + basePacketRate * variation
+        );
+
+        // Ensure minimum realistic packet rate
+        return Math.max(totalPackets, 800);
+      }
+
+      async function fetchDailyStats() {
+        try {
+          const response = await fetch("/api/daily-stats/");
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+
+          const data = await response.json();
+
+          // Update daily attack counts
+          if (data.daily_counts) {
+            dailyAttackCounts = data.daily_counts;
+          }
+        } catch (error) {
+          console.error("Error fetching daily stats:", error);
+        }
+      }
+
+      async function fetchGraphData() {
+        try {
+          const response = await fetch("/api/data/");
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+
+          const data = await response.json();
+
+          // Validate data structure
+          if (!data.labels || !Array.isArray(data.labels)) {
+            console.error("Invalid data structure received:", data);
+            return;
+          }
+
+          // Update chart data with smooth transitions
+          attackChart.data.labels = data.labels;
+          attackChart.data.datasets.forEach((dataset) => {
+            if (data[dataset.label] && Array.isArray(data[dataset.label])) {
+              dataset.data = data[dataset.label];
+
+              // Update 5-minute counts
+              const fiveMinSum = data[dataset.label].reduce(
+                (sum, val) => sum + (val || 0),
+                0
+              );
+              fiveMinuteCounts[dataset.label] = fiveMinSum;
+            }
+          });
+
+          // Smooth chart update
+          attackChart.update("active");
+          updateAttackCounts(data);
+
+          // Update packet flow with realistic calculation
+          packetFlowRate = calculatePacketFlow(data);
+          // Update last update time
+          const now = new Date();
+          document.getElementById("lastUpdate").textContent =
+            now.toLocaleTimeString();
+        } catch (error) {
+          console.error("Error fetching graph data:", error);
+          // Show error state
+          document.getElementById("lastUpdate").textContent = "ERROR";
+        }
+      }
+
+      async function fetchLogs() {
+        try {
+          const response = await fetch("/api/logs/");
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+
+          const data = await response.json();
+          const list = document.getElementById("attackLogList");
+          const total = document.getElementById("totalAttacks");
+
+          list.innerHTML = "";
+
+          // Calculate total daily attacks (excluding normal traffic)
+          const totalDailyAttacks =
+            Object.values(dailyAttackCounts).reduce(
+              (sum, count) => sum + count,
+              0
+            ) - (dailyAttackCounts.Normal || 0);
+          total.textContent = totalDailyAttacks.toLocaleString();
+          updateThreatLevel(totalDailyAttacks);
+
+          // Group attacks by type and IP combination
+          const groupedAttacks = {};
+
+          if (data.logs && Array.isArray(data.logs)) {
+            data.logs.forEach((log) => {
+              const key = `${log.attack}_${log.host_ip}_${log.destination_ip}`;
+              if (!groupedAttacks[key]) {
+                groupedAttacks[key] = {
+                  ...log,
+                  count: 0,
+                  lastSeen: log.timestamp,
+                };
+              }
+              groupedAttacks[key].count++;
+              if (
+                new Date(log.timestamp) > new Date(groupedAttacks[key].lastSeen)
+              ) {
+                groupedAttacks[key].lastSeen = log.timestamp;
+              }
+            });
+          }
+
+          // Filter attacks with 10+ occurrences and sort by count
+          const significantAttacks = Object.values(groupedAttacks)
+            .filter((attack) => attack.count >= 10)
+            .sort((a, b) => b.count - a.count);
+
+          if (significantAttacks.length === 0) {
+            list.innerHTML = `
+              <li class="text-center py-8">
+                <span class="text-gray-600">No significant attacks detected in the last 24 hours.</span>
+              </li>
+            `;
+          } else {
+            significantAttacks.forEach((attack) => {
+              const listItem = document.createElement("li");
+              listItem.className =
+                "py-2 px-4 bg-white/70 rounded-lg mb-2 border";
+              listItem.innerHTML = `
+                <div class="flex items-center justify-between space-x-4">
+                  <div>
+                    <p class="text-sm text-gray-700">
+                      <strong>Attack Type:</strong> ${attack.attack}
+                    </p>
+                    <p class="text-sm text-gray-600">
+                      <strong>Source IP:</strong> ${attack.host_ip}
+                    </p>
+                    <p class="text-sm text-gray-600">
+                      <strong>Destination IP:</strong> ${attack.destination_ip}
+                    </p>
+                    <p class="text-xs text-gray-500">
+                      <strong>Last Seen:</strong> ${new Date(
+                        attack.lastSeen
+                      ).toLocaleString()}
+                    </p>
+                  </div>
+                  <div class="flex items-center space-x-2">
+                    <span class="text-lg font-bold text-red-600">${
+                      attack.count
+                    }</span>
+                    <button
+                      class="px-2 py-1 bg-red-600 hover:bg-red-500 text-white rounded-lg"
+                      onclick="showBlockIpModal('${attack.host_ip}')"
+                    >
+                      Block IP
+                    </button>
+                  </div>
+                </div>
+              `;
+              list.appendChild(listItem);
+            });
+          }
+        } catch (error) {
+          console.error("Error fetching logs:", error);
+          const list = document.getElementById("attackLogList");
+          list.innerHTML = `
+            <li class="text-center py-8">
+              <span class="text-red-600">Error loading logs. Please try again later.</span>
+            </li>
+          `;
+        }
+      }
+      // Initial data fetch
+      fetchGraphData();
+      fetchDailyStats();
+      fetchLogs();
+      // Set interval for live updates
+      setInterval(() => {
+        fetchGraphData();
+        fetchLogs();
+      }, 1000); // Update every 20 seconds
+      // Initial packet flow rate
+      document.getElementById("packetFlow").textContent =
+        calculatePacketFlow().toLocaleString();
+    </script>
+  </body>
+</html>
